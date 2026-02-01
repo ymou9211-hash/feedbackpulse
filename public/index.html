@@ -1,0 +1,1573 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FeedbackPulse - Developer Feedback Intelligence</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html, body {
+            height: 100%;
+            overflow: hidden;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f1f5f9;
+            color: #1e293b;
+            line-height: 1.4;
+        }
+
+        .app {
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            padding: 10px 14px;
+        }
+
+        /* ==================== HEADER ==================== */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            height: 24px;
+            flex-shrink: 0;
+            margin-bottom: 8px;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .header-left h1 {
+            font-size: 15px;
+            font-weight: 700;
+            color: #0f172a;
+        }
+
+        .header-left .separator {
+            color: #cbd5e1;
+        }
+
+        .header-left .tagline {
+            font-size: 11px;
+            color: #64748b;
+        }
+
+        .header-right {
+            font-size: 10px;
+            color: #94a3b8;
+        }
+
+        /* ==================== MAIN LAYOUT ==================== */
+        .main-layout {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 55% 45%;
+            gap: 10px;
+            min-height: 0;
+        }
+
+        /* ==================== LEFT PANEL ==================== */
+        .left-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            min-height: 0;
+        }
+
+        /* Stats Row */
+        .stats-row {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 6px;
+            flex-shrink: 0;
+        }
+
+        .stat-card {
+            background: white;
+            border-radius: 5px;
+            padding: 6px 8px;
+            border: 1px solid #e2e8f0;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .stat-icon {
+            width: 24px;
+            height: 24px;
+            border-radius: 5px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            font-weight: 700;
+            flex-shrink: 0;
+        }
+
+        .stat-icon.total { background: #dbeafe; color: #1d4ed8; }
+        .stat-icon.critical { background: #fee2e2; color: #dc2626; }
+        .stat-icon.sentiment { background: #fef3c7; color: #d97706; }
+
+        .stat-label {
+            font-size: 8px;
+            font-weight: 600;
+            color: #64748b;
+            text-transform: uppercase;
+        }
+
+        .stat-value {
+            font-size: 14px;
+            font-weight: 700;
+            color: #0f172a;
+        }
+
+        .stat-card.critical-card {
+            background: #fef2f2;
+            border-color: #fecaca;
+        }
+
+        .stat-card.critical-card .stat-value {
+            color: #dc2626;
+        }
+
+        /* Filters */
+        .filters {
+            display: flex;
+            gap: 5px;
+            align-items: center;
+            flex-shrink: 0;
+        }
+
+        .filter-select {
+            padding: 4px 6px;
+            border: 1px solid #e2e8f0;
+            border-radius: 4px;
+            font-size: 10px;
+            background: white;
+            color: #475569;
+            cursor: pointer;
+        }
+
+        .critical-toggle {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            padding: 4px 8px;
+            background: white;
+            border: 1px solid #fca5a5;
+            border-radius: 4px;
+            font-size: 10px;
+            font-weight: 600;
+            color: #dc2626;
+            cursor: pointer;
+            margin-left: auto;
+        }
+
+        .critical-toggle.active {
+            background: #dc2626;
+            border-color: #dc2626;
+            color: white;
+        }
+
+        .critical-toggle .dot {
+            width: 4px;
+            height: 4px;
+            background: currentColor;
+            border-radius: 50%;
+        }
+
+        /* Feedback List */
+        .feedback-panel {
+            flex: 1;
+            background: white;
+            border-radius: 5px;
+            border: 1px solid #e2e8f0;
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+        }
+
+        .feedback-header {
+            padding: 6px 10px;
+            border-bottom: 1px solid #e2e8f0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-shrink: 0;
+        }
+
+        .feedback-header h2 {
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .feedback-count {
+            font-size: 9px;
+            color: #94a3b8;
+        }
+
+        .feedback-list {
+            flex: 1;
+            overflow-y: auto;
+            min-height: 0;
+        }
+
+        .feedback-item {
+            padding: 6px 10px;
+            border-bottom: 1px solid #f1f5f9;
+            border-left: 3px solid transparent;
+            cursor: pointer;
+        }
+
+        .feedback-item:hover {
+            background: #f8fafc;
+        }
+
+        .feedback-item.critical { border-left-color: #dc2626; background: #fffbfb; }
+        .feedback-item.high { border-left-color: #f97316; }
+        .feedback-item.medium { border-left-color: #eab308; }
+        .feedback-item.low { border-left-color: #94a3b8; }
+
+        .feedback-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2px;
+        }
+
+        .feedback-meta {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 9px;
+            color: #64748b;
+        }
+
+        .meta-source {
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .meta-tier {
+            padding: 1px 4px;
+            border-radius: 2px;
+            font-size: 7px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .meta-tier.enterprise { background: #8b5cf6; color: white; }
+        .meta-tier.pro { background: #3b82f6; color: white; }
+        .meta-tier.free { background: #e5e7eb; color: #64748b; }
+
+        .urgency-badge {
+            padding: 1px 5px;
+            border-radius: 2px;
+            font-size: 8px;
+            font-weight: 700;
+        }
+
+        .urgency-badge.critical { background: #dc2626; color: white; }
+        .urgency-badge.high { background: #f97316; color: white; }
+        .urgency-badge.medium { background: #eab308; color: #1f2937; }
+        .urgency-badge.low { background: #94a3b8; color: white; }
+
+        .feedback-content {
+            font-size: 10px;
+            color: #334155;
+            line-height: 1.3;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            margin-bottom: 3px;
+        }
+
+        .feedback-tags {
+            display: flex;
+            gap: 3px;
+        }
+
+        .tag {
+            padding: 1px 4px;
+            border-radius: 2px;
+            font-size: 8px;
+            font-weight: 500;
+        }
+
+        .tag-sentiment { background: #f1f5f9; }
+        .tag-sentiment.frustrated { color: #dc2626; }
+        .tag-sentiment.confused { color: #d97706; }
+        .tag-sentiment.neutral { color: #64748b; }
+        .tag-sentiment.positive { color: #16a34a; }
+
+        .tag-theme { background: #f3f4f6; color: #6b7280; }
+        .tag-churn { background: #fff7ed; color: #c2410c; border: 1px solid #fdba74; }
+
+        /* ==================== RIGHT PANEL ==================== */
+        .right-panel {
+            background: white;
+            border-radius: 5px;
+            border: 1px solid #e2e8f0;
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            overflow: hidden;
+        }
+
+        .ai-header {
+            padding: 6px 10px;
+            border-bottom: 1px solid #e2e8f0;
+            background: linear-gradient(135deg, #0f172a 0%, #1e3a5f 100%);
+            flex-shrink: 0;
+        }
+
+        .ai-header h2 {
+            font-size: 11px;
+            font-weight: 600;
+            color: white;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .ai-badge {
+            padding: 2px 5px;
+            background: #3b82f6;
+            border-radius: 3px;
+            font-size: 8px;
+            font-weight: 700;
+        }
+
+        .ai-content {
+            flex: 1;
+            padding: 8px 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            overflow: hidden;
+        }
+
+        .ai-section {
+            flex-shrink: 0;
+        }
+
+        .ai-section-title {
+            font-size: 8px;
+            font-weight: 700;
+            color: #64748b;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 5px;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .section-badge {
+            padding: 1px 4px;
+            border-radius: 2px;
+            font-size: 7px;
+            font-weight: 700;
+        }
+
+        .section-badge.hot { background: #fef2f2; color: #dc2626; }
+        .section-badge.new { background: #f0fdf4; color: #16a34a; }
+
+        /* Top Issues */
+        .issue-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 6px;
+            background: #f8fafc;
+            border-radius: 4px;
+            margin-bottom: 4px;
+        }
+
+        .issue-rank {
+            width: 14px;
+            height: 14px;
+            background: #e2e8f0;
+            border-radius: 3px;
+            font-size: 8px;
+            font-weight: 700;
+            color: #475569;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .issue-rank.top { background: #fef3c7; color: #92400e; }
+
+        .issue-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .issue-name {
+            font-size: 10px;
+            font-weight: 600;
+            color: #1e293b;
+        }
+
+        .issue-detail {
+            font-size: 8px;
+            color: #64748b;
+        }
+
+        .issue-stats {
+            text-align: right;
+        }
+
+        .issue-count {
+            font-size: 10px;
+            font-weight: 700;
+            color: #1e293b;
+        }
+
+        .issue-trend {
+            font-size: 8px;
+            color: #dc2626;
+            font-weight: 600;
+        }
+
+        /* Journey Friction */
+        .journey-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 3px;
+        }
+
+        .journey-item {
+            text-align: center;
+            padding: 4px 2px;
+            background: #f8fafc;
+            border-radius: 3px;
+            border: 1px solid transparent;
+        }
+
+        .journey-item.high-friction {
+            background: #fef2f2;
+            border-color: #fecaca;
+        }
+
+        .journey-item.medium-friction {
+            background: #fffbeb;
+            border-color: #fde68a;
+        }
+
+        .journey-stage {
+            font-size: 7px;
+            font-weight: 600;
+            color: #64748b;
+            text-transform: uppercase;
+            margin-bottom: 2px;
+        }
+
+        .journey-count {
+            font-size: 11px;
+            font-weight: 700;
+            color: #1e293b;
+        }
+
+        .journey-item.high-friction .journey-count { color: #dc2626; }
+        .journey-item.medium-friction .journey-count { color: #d97706; }
+
+        /* Churn Risk */
+        .churn-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 4px;
+        }
+
+        .churn-item {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            padding: 4px 6px;
+            background: #fff7ed;
+            border-radius: 4px;
+            border: 1px solid #fed7aa;
+        }
+
+        .competitor-logo {
+            width: 16px;
+            height: 16px;
+            border-radius: 3px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 8px;
+            font-weight: 700;
+        }
+
+        .competitor-logo.vercel { background: #000; color: white; }
+        .competitor-logo.aws { background: #ff9900; color: white; }
+        .competitor-logo.netlify { background: #00c7b7; color: white; }
+
+        .churn-info {
+            flex: 1;
+        }
+
+        .churn-name {
+            font-size: 9px;
+            font-weight: 600;
+            color: #9a3412;
+        }
+
+        .churn-reason {
+            font-size: 7px;
+            color: #c2410c;
+        }
+
+        /* Sentiment Breakdown */
+        .sentiment-bar {
+            display: flex;
+            height: 16px;
+            border-radius: 3px;
+            overflow: hidden;
+            margin-bottom: 4px;
+        }
+
+        .sentiment-segment {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 8px;
+            font-weight: 600;
+            color: white;
+        }
+
+        .sentiment-segment.frustrated { background: #dc2626; }
+        .sentiment-segment.confused { background: #f97316; }
+        .sentiment-segment.neutral { background: #94a3b8; }
+        .sentiment-segment.positive { background: #16a34a; }
+
+        .sentiment-legend {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 3px;
+            font-size: 8px;
+            color: #64748b;
+        }
+
+        .legend-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 2px;
+        }
+
+        .legend-dot.frustrated { background: #dc2626; }
+        .legend-dot.confused { background: #f97316; }
+        .legend-dot.neutral { background: #94a3b8; }
+        .legend-dot.positive { background: #16a34a; }
+
+        /* Accessibility */
+        .a11y-grid {
+            display: flex;
+            gap: 4px;
+            flex-wrap: wrap;
+        }
+
+        .a11y-chip {
+            display: flex;
+            align-items: center;
+            gap: 3px;
+            padding: 3px 6px;
+            background: #faf5ff;
+            border-radius: 3px;
+            font-size: 8px;
+            color: #6b21a8;
+            border: 1px solid #e9d5ff;
+        }
+
+        .a11y-type {
+            font-size: 7px;
+            padding: 1px 3px;
+            background: #e9d5ff;
+            border-radius: 2px;
+            color: #7c3aed;
+            font-weight: 600;
+        }
+
+        /* AI Insight Box */
+        .ai-insight-box {
+            background: linear-gradient(135deg, #eff6ff 0%, #f0f9ff 100%);
+            border: 1px solid #bfdbfe;
+            border-radius: 4px;
+            padding: 6px 8px;
+        }
+
+        .insight-header {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            margin-bottom: 4px;
+        }
+
+        .insight-icon {
+            width: 14px;
+            height: 14px;
+            background: #3b82f6;
+            border-radius: 3px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 8px;
+            color: white;
+            font-weight: 700;
+        }
+
+        .insight-title {
+            font-size: 9px;
+            font-weight: 700;
+            color: #1e40af;
+        }
+
+        .insight-text {
+            font-size: 9px;
+            color: #1e40af;
+            line-height: 1.4;
+        }
+
+        .insight-action {
+            margin-top: 4px;
+            font-size: 8px;
+            color: #3b82f6;
+            font-weight: 600;
+        }
+
+        /* Quick Actions */
+        .actions-section {
+            border-top: 1px solid #e2e8f0;
+            padding: 8px 10px;
+            background: #f8fafc;
+            flex-shrink: 0;
+        }
+
+        .actions-title {
+            font-size: 8px;
+            font-weight: 700;
+            color: #64748b;
+            text-transform: uppercase;
+            margin-bottom: 6px;
+        }
+
+        .actions-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 4px;
+            margin-bottom: 6px;
+        }
+
+        .action-btn {
+            padding: 5px 4px;
+            background: white;
+            border: 1px solid #e2e8f0;
+            border-radius: 4px;
+            font-size: 9px;
+            font-weight: 500;
+            color: #475569;
+            cursor: pointer;
+            text-align: center;
+        }
+
+        .action-btn:hover {
+            background: #f1f5f9;
+            border-color: #cbd5e1;
+        }
+
+        .assign-row {
+            display: flex;
+            gap: 4px;
+            align-items: center;
+        }
+
+        .assign-select {
+            flex: 1;
+            padding: 4px 6px;
+            border: 1px solid #e2e8f0;
+            border-radius: 4px;
+            font-size: 9px;
+            background: white;
+        }
+
+        .assign-btn {
+            padding: 4px 10px;
+            background: #3b82f6;
+            border: none;
+            border-radius: 4px;
+            font-size: 9px;
+            font-weight: 600;
+            color: white;
+            cursor: pointer;
+        }
+
+        /* ==================== FOOTER ==================== */
+        .footer {
+            text-align: center;
+            padding: 4px 0 0 0;
+            flex-shrink: 0;
+        }
+
+        .footer-text {
+            font-size: 8px;
+            color: #94a3b8;
+        }
+
+        .footer-text strong {
+            color: #64748b;
+        }
+
+        /* ==================== MODAL ==================== */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.2s;
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal {
+            background: white;
+            border-radius: 8px;
+            width: 90%;
+            max-width: 460px;
+            max-height: 80vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            transform: translateY(20px);
+            transition: transform 0.2s;
+        }
+
+        .modal-overlay.active .modal {
+            transform: translateY(0);
+        }
+
+        .modal-header {
+            padding: 10px 12px;
+            border-bottom: 1px solid #e2e8f0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .modal-header h3 {
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            font-size: 14px;
+            color: #94a3b8;
+            cursor: pointer;
+        }
+
+        .modal-body {
+            padding: 12px;
+            overflow-y: auto;
+            flex: 1;
+        }
+
+        .modal-section {
+            margin-bottom: 10px;
+        }
+
+        .modal-section-title {
+            font-size: 9px;
+            font-weight: 700;
+            color: #64748b;
+            text-transform: uppercase;
+            margin-bottom: 4px;
+        }
+
+        .modal-text {
+            font-size: 10px;
+            color: #334155;
+            line-height: 1.5;
+        }
+
+        .modal-list {
+            font-size: 10px;
+            color: #334155;
+            padding-left: 12px;
+        }
+
+        .modal-list li {
+            margin-bottom: 2px;
+        }
+
+        .modal-email-field {
+            margin-bottom: 6px;
+        }
+
+        .modal-email-label {
+            font-size: 9px;
+            font-weight: 600;
+            color: #64748b;
+            margin-bottom: 2px;
+        }
+
+        .modal-email-value {
+            font-size: 10px;
+            color: #1e293b;
+            padding: 5px 7px;
+            background: #f8fafc;
+            border-radius: 3px;
+        }
+
+        .modal-email-body {
+            font-size: 10px;
+            color: #334155;
+            line-height: 1.4;
+            white-space: pre-wrap;
+            padding: 6px;
+            background: #f8fafc;
+            border-radius: 3px;
+        }
+
+        .modal-footer {
+            padding: 8px 12px;
+            border-top: 1px solid #e2e8f0;
+            display: flex;
+            gap: 6px;
+            justify-content: flex-end;
+        }
+
+        .modal-btn {
+            padding: 5px 12px;
+            border-radius: 4px;
+            font-size: 10px;
+            font-weight: 500;
+            cursor: pointer;
+        }
+
+        .modal-btn-secondary {
+            background: white;
+            border: 1px solid #e2e8f0;
+            color: #475569;
+        }
+
+        .modal-btn-primary {
+            background: #3b82f6;
+            border: none;
+            color: white;
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 2px;
+        }
+    </style>
+</head>
+<body>
+    <div class="app">
+        <!-- HEADER -->
+        <div class="header">
+            <div class="header-left">
+                <h1>FeedbackPulse</h1>
+                <span class="separator">|</span>
+                <span class="tagline">Developer Feedback Intelligence</span>
+            </div>
+            <div class="header-right" id="last-updated">Last updated: Just now</div>
+        </div>
+
+        <!-- MAIN LAYOUT -->
+        <div class="main-layout">
+            <!-- LEFT PANEL -->
+            <div class="left-panel">
+                <div class="stats-row">
+                    <div class="stat-card">
+                        <div class="stat-icon total">N</div>
+                        <div class="stat-content">
+                            <div class="stat-label">Total</div>
+                            <div class="stat-value" id="total-count">28</div>
+                        </div>
+                    </div>
+                    <div class="stat-card critical-card">
+                        <div class="stat-icon critical">!</div>
+                        <div class="stat-content">
+                            <div class="stat-label">Critical</div>
+                            <div class="stat-value" id="critical-count">7</div>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon sentiment">S</div>
+                        <div class="stat-content">
+                            <div class="stat-label">Sentiment</div>
+                            <div class="stat-value" id="sentiment-value">-0.42</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="filters">
+                    <select class="filter-select" id="filter-source">
+                        <option value="">All Sources</option>
+                        <option value="discord">Discord</option>
+                        <option value="github">GitHub</option>
+                        <option value="twitter">Twitter</option>
+                        <option value="support">Support</option>
+                    </select>
+                    <select class="filter-select" id="filter-theme">
+                        <option value="">All Themes</option>
+                        <option value="deployment">Deployment</option>
+                        <option value="d1_database">D1 Database</option>
+                        <option value="workers_ai">Workers AI</option>
+                        <option value="documentation">Documentation</option>
+                        <option value="billing">Billing</option>
+                    </select>
+                    <select class="filter-select" id="filter-sentiment">
+                        <option value="">All Sentiment</option>
+                        <option value="frustrated">Frustrated</option>
+                        <option value="confused">Confused</option>
+                        <option value="neutral">Neutral</option>
+                        <option value="positive">Positive</option>
+                    </select>
+                    <button class="critical-toggle" id="critical-toggle" onclick="toggleCritical()">
+                        <span class="dot"></span>
+                        Critical
+                    </button>
+                </div>
+
+                <div class="feedback-panel">
+                    <div class="feedback-header">
+                        <h2>Recent Feedback</h2>
+                        <span class="feedback-count" id="feedback-count">0 items</span>
+                    </div>
+                    <div class="feedback-list" id="feedback-list">
+                        <div style="padding: 20px; text-align: center; color: #94a3b8;">Loading...</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- RIGHT PANEL -->
+            <div class="right-panel">
+                <div class="ai-header">
+                    <h2><span class="ai-badge">AI</span> Intelligence Dashboard</h2>
+                </div>
+                <div class="ai-content">
+                    <!-- Top Issues -->
+                    <div class="ai-section">
+                        <div class="ai-section-title">
+                            Top Issues This Week
+                            <span class="section-badge hot">3 CRITICAL</span>
+                        </div>
+                        <div id="top-issues">
+                            <div class="issue-item">
+                                <span class="issue-rank top">1</span>
+                                <div class="issue-info">
+                                    <div class="issue-name">D1 Database Bindings</div>
+                                    <div class="issue-detail">wrangler.toml config confusion</div>
+                                </div>
+                                <div class="issue-stats">
+                                    <div class="issue-count">8</div>
+                                    <div class="issue-trend">+120%</div>
+                                </div>
+                            </div>
+                            <div class="issue-item">
+                                <span class="issue-rank">2</span>
+                                <div class="issue-info">
+                                    <div class="issue-name">Deployment Timeouts</div>
+                                    <div class="issue-detail">EU region, enterprise customers</div>
+                                </div>
+                                <div class="issue-stats">
+                                    <div class="issue-count">6</div>
+                                    <div class="issue-trend">+50%</div>
+                                </div>
+                            </div>
+                            <div class="issue-item">
+                                <span class="issue-rank">3</span>
+                                <div class="issue-info">
+                                    <div class="issue-name">Documentation Gaps</div>
+                                    <div class="issue-detail">Outdated quickstart guide</div>
+                                </div>
+                                <div class="issue-stats">
+                                    <div class="issue-count">5</div>
+                                    <div class="issue-trend">+80%</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- User Journey Friction -->
+                    <div class="ai-section">
+                        <div class="ai-section-title">
+                            User Journey Friction
+                            <span class="section-badge hot">HIGH CHURN RISK</span>
+                        </div>
+                        <div class="journey-grid" id="journey-friction">
+                            <div class="journey-item high-friction">
+                                <div class="journey-stage">Onboard</div>
+                                <div class="journey-count">5</div>
+                            </div>
+                            <div class="journey-item high-friction">
+                                <div class="journey-stage">1st Deploy</div>
+                                <div class="journey-count">4</div>
+                            </div>
+                            <div class="journey-item medium-friction">
+                                <div class="journey-stage">Building</div>
+                                <div class="journey-count">6</div>
+                            </div>
+                            <div class="journey-item high-friction">
+                                <div class="journey-stage">Scaling</div>
+                                <div class="journey-count">5</div>
+                            </div>
+                            <div class="journey-item medium-friction">
+                                <div class="journey-stage">Billing</div>
+                                <div class="journey-count">3</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Churn Risk -->
+                    <div class="ai-section">
+                        <div class="ai-section-title">
+                            Competitor Mentions (Churn Risk)
+                        </div>
+                        <div class="churn-grid" id="churn-risk">
+                            <div class="churn-item">
+                                <div class="competitor-logo vercel">V</div>
+                                <div class="churn-info">
+                                    <div class="churn-name">Vercel (3)</div>
+                                    <div class="churn-reason">easier deploy</div>
+                                </div>
+                            </div>
+                            <div class="churn-item">
+                                <div class="competitor-logo aws">A</div>
+                                <div class="churn-info">
+                                    <div class="churn-name">AWS (2)</div>
+                                    <div class="churn-reason">pricing clarity</div>
+                                </div>
+                            </div>
+                            <div class="churn-item">
+                                <div class="competitor-logo netlify">N</div>
+                                <div class="churn-info">
+                                    <div class="churn-name">Netlify (1)</div>
+                                    <div class="churn-reason">simpler UX</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Sentiment Breakdown -->
+                    <div class="ai-section">
+                        <div class="ai-section-title">Sentiment Distribution</div>
+                        <div class="sentiment-bar" id="sentiment-bar">
+                            <div class="sentiment-segment frustrated" style="width: 43%">43%</div>
+                            <div class="sentiment-segment confused" style="width: 21%">21%</div>
+                            <div class="sentiment-segment neutral" style="width: 7%"></div>
+                            <div class="sentiment-segment positive" style="width: 29%">29%</div>
+                        </div>
+                        <div class="sentiment-legend">
+                            <div class="legend-item"><span class="legend-dot frustrated"></span>Frustrated (12)</div>
+                            <div class="legend-item"><span class="legend-dot confused"></span>Confused (6)</div>
+                            <div class="legend-item"><span class="legend-dot neutral"></span>Neutral (2)</div>
+                            <div class="legend-item"><span class="legend-dot positive"></span>Positive (8)</div>
+                        </div>
+                    </div>
+
+                    <!-- Accessibility Signals -->
+                    <div class="ai-section">
+                        <div class="ai-section-title">
+                            Accessibility Signals
+                            <span class="section-badge new">3 FLAGS</span>
+                        </div>
+                        <div class="a11y-grid" id="a11y-flags">
+                            <div class="a11y-chip">
+                                <span class="a11y-type">VIS</span>
+                                "hard to read" (2)
+                            </div>
+                            <div class="a11y-chip">
+                                <span class="a11y-type">COG</span>
+                                "overwhelming" (2)
+                            </div>
+                            <div class="a11y-chip">
+                                <span class="a11y-type">A11Y</span>
+                                "keyboard nav" (1)
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- AI Insight -->
+                    <div class="ai-section">
+                        <div class="ai-insight-box">
+                            <div class="insight-header">
+                                <div class="insight-icon">AI</div>
+                                <div class="insight-title">Priority Recommendation</div>
+                            </div>
+                            <div class="insight-text">
+                                Onboarding friction is the #1 churn driver. 5 users stuck at onboarding, 3 mentioned Vercel as alternative. Immediate action: Update D1 binding docs and simplify first deploy experience.
+                            </div>
+                            <div class="insight-action">Suggested: Create "5-min quickstart" tutorial</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Quick Actions -->
+                <div class="actions-section">
+                    <div class="actions-title">Quick Actions</div>
+                    <div class="actions-grid">
+                        <button class="action-btn" onclick="openModal('report')">Report</button>
+                        <button class="action-btn" onclick="openModal('email')">Email</button>
+                        <button class="action-btn" onclick="openModal('meeting')">Meeting</button>
+                        <button class="action-btn" onclick="openModal('alert')">Alert</button>
+                        <button class="action-btn" onclick="openModal('slack')">Slack</button>
+                        <button class="action-btn" onclick="openModal('jira')">Ticket</button>
+                    </div>
+                    <div class="assign-row">
+                        <select class="assign-select" id="assign-team">
+                            <option value="">Assign to team...</option>
+                            <option value="engineering">Engineering</option>
+                            <option value="devrel">DevRel</option>
+                            <option value="support">Support</option>
+                            <option value="product">Product</option>
+                        </select>
+                        <button class="assign-btn" onclick="handleAssign()">Send</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- FOOTER -->
+        <div class="footer">
+            <div class="footer-text">
+                Built with <strong>Cloudflare Workers</strong> + <strong>D1</strong> + <strong>Workers AI</strong>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODALS -->
+    <div class="modal-overlay" id="modal-overlay" onclick="closeModal(event)">
+        <div class="modal" onclick="event.stopPropagation()">
+            <div class="modal-header">
+                <h3 id="modal-title">Modal Title</h3>
+                <button class="modal-close" onclick="closeModal()">x</button>
+            </div>
+            <div class="modal-body" id="modal-body"></div>
+            <div class="modal-footer">
+                <button class="modal-btn modal-btn-secondary" onclick="closeModal()">Close</button>
+                <button class="modal-btn modal-btn-primary" id="modal-action">Copy</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        var allFeedback = [];
+        var summaryData = null;
+        var criticalOnly = false;
+
+        var themeNames = {
+            'd1_database': 'D1 Database',
+            'workers_ai': 'Workers AI',
+            'deployment': 'Deployment',
+            'documentation': 'Docs',
+            'billing': 'Billing',
+            'performance': 'Performance'
+        };
+
+        document.addEventListener('DOMContentLoaded', function() {
+            loadData();
+            initFilters();
+        });
+
+        function loadData() {
+            Promise.all([loadSummary(), loadFeedback()]);
+        }
+
+        function loadSummary() {
+            return fetch('/api/summary')
+                .then(function(res) { return res.json(); })
+                .then(function(data) {
+                    summaryData = data;
+                    updateStats();
+                    updateAIAnalysis();
+                })
+                .catch(function(e) {
+                    console.error('Failed to load summary:', e);
+                });
+        }
+
+        function loadFeedback() {
+            var source = document.getElementById('filter-source').value;
+            var theme = document.getElementById('filter-theme').value;
+            var sentiment = document.getElementById('filter-sentiment').value;
+
+            var params = new URLSearchParams();
+            if (source) params.append('source', source);
+            if (theme) params.append('theme', theme);
+            if (sentiment) params.append('sentiment', sentiment);
+
+            return fetch('/api/feedback?' + params.toString())
+                .then(function(res) { return res.json(); })
+                .then(function(data) {
+                    allFeedback = data.data || [];
+                    renderFeedback();
+                })
+                .catch(function(e) {
+                    console.error('Failed to load feedback:', e);
+                });
+        }
+
+        function updateStats() {
+            if (!summaryData) return;
+            document.getElementById('total-count').textContent = summaryData.total_feedback || 0;
+            document.getElementById('critical-count').textContent = summaryData.high_urgency_count || 0;
+
+            var sentiments = summaryData.sentiments || [];
+            var scores = { 'frustrated': -0.75, 'confused': -0.3, 'neutral': 0, 'positive': 0.75 };
+            var total = 0, count = 0;
+            sentiments.forEach(function(s) {
+                if (scores[s.sentiment_label] !== undefined) {
+                    total += scores[s.sentiment_label] * s.count;
+                    count += s.count;
+                }
+            });
+            var avg = count > 0 ? (total / count).toFixed(2) : '0.00';
+            document.getElementById('sentiment-value').textContent = avg;
+        }
+
+        function updateAIAnalysis() {
+            if (!summaryData) return;
+
+            // Update top issues
+            var themes = summaryData.themes || [];
+            var trendData = { 'd1_database': '+120%', 'deployment': '+50%', 'documentation': '+80%', 'billing': '+30%' };
+            var detailData = {
+                'd1_database': 'wrangler.toml config confusion',
+                'deployment': 'EU region, enterprise customers',
+                'documentation': 'Outdated quickstart guide',
+                'billing': 'Pricing page complexity',
+                'workers_ai': 'Intermittent 500 errors',
+                'performance': 'Query latency at scale'
+            };
+            var issuesHtml = '';
+
+            themes.slice(0, 3).forEach(function(t, i) {
+                var trend = trendData[t.theme] || '';
+                var detail = detailData[t.theme] || 'Requires investigation';
+                var rankClass = i === 0 ? 'top' : '';
+                issuesHtml += '<div class="issue-item">' +
+                    '<span class="issue-rank ' + rankClass + '">' + (i + 1) + '</span>' +
+                    '<div class="issue-info">' +
+                        '<div class="issue-name">' + (themeNames[t.theme] || t.theme) + '</div>' +
+                        '<div class="issue-detail">' + detail + '</div>' +
+                    '</div>' +
+                    '<div class="issue-stats">' +
+                        '<div class="issue-count">' + t.count + '</div>' +
+                        (trend ? '<div class="issue-trend">' + trend + '</div>' : '') +
+                    '</div>' +
+                '</div>';
+            });
+            document.getElementById('top-issues').innerHTML = issuesHtml;
+
+            // Update journey friction
+            var journeyStats = summaryData.journey_stages || [];
+            if (journeyStats.length > 0) {
+                var journeyHtml = '';
+                var stageLabels = { 'onboarding': 'Onboard', 'first_deploy': '1st Deploy', 'building': 'Building', 'scaling': 'Scaling', 'billing': 'Billing' };
+                var stageOrder = ['onboarding', 'first_deploy', 'building', 'scaling', 'billing'];
+
+                stageOrder.forEach(function(stage) {
+                    var stat = journeyStats.find(function(s) { return s.journey_stage === stage; });
+                    var count = stat ? stat.count : 0;
+                    var highUrgency = stat ? stat.high_urgency_count : 0;
+                    var frictionClass = highUrgency >= 2 ? 'high-friction' : count >= 3 ? 'medium-friction' : '';
+
+                    journeyHtml += '<div class="journey-item ' + frictionClass + '">' +
+                        '<div class="journey-stage">' + stageLabels[stage] + '</div>' +
+                        '<div class="journey-count">' + count + '</div>' +
+                    '</div>';
+                });
+                document.getElementById('journey-friction').innerHTML = journeyHtml;
+            }
+
+            // Update sentiment bar
+            var sentiments = summaryData.sentiments || [];
+            var totalSentiments = sentiments.reduce(function(sum, s) { return sum + s.count; }, 0);
+            if (totalSentiments > 0) {
+                var sentimentHtml = '';
+                var legendHtml = '';
+                var sentimentOrder = ['frustrated', 'confused', 'neutral', 'positive'];
+
+                sentimentOrder.forEach(function(label) {
+                    var stat = sentiments.find(function(s) { return s.sentiment_label === label; });
+                    var count = stat ? stat.count : 0;
+                    var pct = Math.round((count / totalSentiments) * 100);
+                    if (pct > 0) {
+                        sentimentHtml += '<div class="sentiment-segment ' + label + '" style="width: ' + pct + '%">' + (pct >= 10 ? pct + '%' : '') + '</div>';
+                    }
+                    legendHtml += '<div class="legend-item"><span class="legend-dot ' + label + '"></span>' + capitalize(label) + ' (' + count + ')</div>';
+                });
+
+                document.getElementById('sentiment-bar').innerHTML = sentimentHtml;
+                document.querySelector('.sentiment-legend').innerHTML = legendHtml;
+            }
+
+            // Update accessibility flags
+            var a11y = summaryData.accessibility_signals;
+            if (a11y && a11y.totalMentions > 0) {
+                var a11yHtml = '';
+                var typeLabels = { 'visual': 'VIS', 'cognitive': 'COG', 'assistive': 'A11Y' };
+
+                ['visual', 'cognitive', 'assistive'].forEach(function(category) {
+                    var keywords = a11y[category] || [];
+                    keywords.slice(0, 2).forEach(function(k) {
+                        a11yHtml += '<div class="a11y-chip">' +
+                            '<span class="a11y-type">' + typeLabels[category] + '</span>' +
+                            '"' + k.keyword + '" (' + k.count + ')' +
+                        '</div>';
+                    });
+                });
+                document.getElementById('a11y-flags').innerHTML = a11yHtml || '<div style="font-size: 9px; color: #16a34a;">No accessibility concerns detected</div>';
+            }
+        }
+
+        function renderFeedback() {
+            var container = document.getElementById('feedback-list');
+            var feedbacks = criticalOnly ? allFeedback.filter(function(f) { return f.urgency_score >= 15; }) : allFeedback;
+
+            document.getElementById('feedback-count').textContent = feedbacks.length + ' items';
+
+            if (!feedbacks.length) {
+                container.innerHTML = '<div style="padding: 20px; text-align: center; color: #94a3b8;">No feedback found</div>';
+                return;
+            }
+
+            var html = '';
+            feedbacks.forEach(function(fb) {
+                var level = fb.urgency_score >= 15 ? 'critical' : fb.urgency_score >= 10 ? 'high' : fb.urgency_score >= 5 ? 'medium' : 'low';
+                var tierClass = fb.user_tier === 'enterprise' ? 'enterprise' : fb.user_tier === 'pro' ? 'pro' : 'free';
+
+                html += '<div class="feedback-item ' + level + '">' +
+                    '<div class="feedback-top">' +
+                        '<div class="feedback-meta">' +
+                            '<span class="meta-source">' + fb.source.toUpperCase() + '</span>' +
+                            '<span class="meta-tier ' + tierClass + '">' + fb.user_tier.toUpperCase() + '</span>' +
+                            '<span>' + formatTime(fb.created_at) + '</span>' +
+                        '</div>' +
+                        '<span class="urgency-badge ' + level + '">' + level.toUpperCase() + '</span>' +
+                    '</div>' +
+                    '<div class="feedback-content">"' + escapeHtml(fb.content) + '"</div>' +
+                    '<div class="feedback-tags">' +
+                        (fb.sentiment_label ? '<span class="tag tag-sentiment ' + fb.sentiment_label + '">' + capitalize(fb.sentiment_label) + '</span>' : '') +
+                        (fb.theme ? '<span class="tag tag-theme">' + (themeNames[fb.theme] || fb.theme) + '</span>' : '') +
+                        (fb.competitor_mention ? '<span class="tag tag-churn">Churn</span>' : '') +
+                    '</div>' +
+                '</div>';
+            });
+
+            container.innerHTML = html;
+        }
+
+        function initFilters() {
+            ['filter-source', 'filter-theme', 'filter-sentiment'].forEach(function(id) {
+                document.getElementById(id).addEventListener('change', loadFeedback);
+            });
+        }
+
+        function toggleCritical() {
+            criticalOnly = !criticalOnly;
+            document.getElementById('critical-toggle').classList.toggle('active', criticalOnly);
+            renderFeedback();
+        }
+
+        function openModal(type) {
+            var overlay = document.getElementById('modal-overlay');
+            var title = document.getElementById('modal-title');
+            var body = document.getElementById('modal-body');
+            var actionBtn = document.getElementById('modal-action');
+
+            var modals = {
+                report: {
+                    title: 'Weekly Feedback Report',
+                    body: '<div class="modal-section">' +
+                        '<div class="modal-section-title">Executive Summary</div>' +
+                        '<ul class="modal-list">' +
+                            '<li>28 feedback items received this week</li>' +
+                            '<li>7 critical issues requiring immediate attention</li>' +
+                            '<li>Average sentiment: -0.42 (declining 18%)</li>' +
+                            '<li>6 users mentioned competitors (high churn risk)</li>' +
+                        '</ul>' +
+                    '</div>' +
+                    '<div class="modal-section">' +
+                        '<div class="modal-section-title">Top Issues</div>' +
+                        '<ul class="modal-list">' +
+                            '<li>D1 Database Bindings - 8 mentions (+120%)</li>' +
+                            '<li>Deployment Timeouts - 6 mentions (+50%)</li>' +
+                            '<li>Documentation Gaps - 5 mentions (+80%)</li>' +
+                        '</ul>' +
+                    '</div>' +
+                    '<div class="modal-section">' +
+                        '<div class="modal-section-title">Recommended Actions</div>' +
+                        '<ul class="modal-list">' +
+                            '<li>Priority 1: Update D1 binding documentation</li>' +
+                            '<li>Priority 2: Investigate EU deployment timeouts</li>' +
+                            '<li>Priority 3: Create 5-minute quickstart guide</li>' +
+                        '</ul>' +
+                    '</div>',
+                    action: 'Download PDF'
+                },
+                email: {
+                    title: 'Draft Email to Engineering',
+                    body: '<div class="modal-email-field">' +
+                        '<div class="modal-email-label">To:</div>' +
+                        '<div class="modal-email-value">engineering-team@cloudflare.com</div>' +
+                    '</div>' +
+                    '<div class="modal-email-field">' +
+                        '<div class="modal-email-label">Subject:</div>' +
+                        '<div class="modal-email-value">[URGENT] D1 Binding Issues - 8 Reports, 3 Enterprise Customers</div>' +
+                    '</div>' +
+                    '<div class="modal-email-field">' +
+                        '<div class="modal-email-label">Body:</div>' +
+                        '<div class="modal-email-body">Hi Engineering Team,\n\nWe have received 8 reports about D1 binding issues this week, including 3 from enterprise customers.\n\nKey pain points:\n- "Binding not found" error message is unclear\n- wrangler.toml configuration is confusing\n- Dashboard/CLI disconnect causing confusion\n\nChurn risk: 2 users explicitly mentioned evaluating AWS alternatives.\n\nCan we prioritize this for next sprint?\n\nBest,\nProduct Team</div>' +
+                    '</div>',
+                    action: 'Copy to Clipboard'
+                },
+                meeting: {
+                    title: 'Schedule Feedback Review',
+                    body: '<div class="modal-email-field">' +
+                        '<div class="modal-email-label">Meeting Title:</div>' +
+                        '<div class="modal-email-value">Weekly Feedback Review: D1 & Deployment Issues</div>' +
+                    '</div>' +
+                    '<div class="modal-email-field">' +
+                        '<div class="modal-email-label">Attendees:</div>' +
+                        '<div class="modal-email-value">Engineering, DevRel, Product, Support</div>' +
+                    '</div>' +
+                    '<div class="modal-email-field">' +
+                        '<div class="modal-email-label">Agenda:</div>' +
+                        '<div class="modal-email-body">1. Review 7 critical feedback items (15 min)\n2. D1 binding issues deep-dive (10 min)\n3. EU deployment timeout investigation (10 min)\n4. Documentation improvement plan (10 min)\n5. Action items and owners (5 min)</div>' +
+                    '</div>',
+                    action: 'Create Calendar Event'
+                },
+                alert: {
+                    title: 'Send Team Alert',
+                    body: '<div class="modal-text" style="text-align: center; padding: 16px;">' +
+                        '<div style="font-size: 28px; margin-bottom: 8px; color: #dc2626;">!</div>' +
+                        '<div style="font-size: 12px; font-weight: 600; margin-bottom: 8px;">Send Critical Alert?</div>' +
+                        '<div style="color: #64748b; font-size: 10px; margin-bottom: 12px;">This will notify Engineering and Support teams about 7 critical issues requiring immediate attention.</div>' +
+                        '<div style="background: #fef2f2; padding: 8px; border-radius: 4px; font-size: 10px; color: #991b1b;">3 enterprise customers affected<br>2 production outages reported<br>6 users evaluating competitors</div>' +
+                    '</div>',
+                    action: 'Send Alert Now'
+                },
+                slack: {
+                    title: 'Post to Slack',
+                    body: '<div class="modal-email-field">' +
+                        '<div class="modal-email-label">Channel:</div>' +
+                        '<div class="modal-email-value">#product-feedback</div>' +
+                    '</div>' +
+                    '<div class="modal-email-field">' +
+                        '<div class="modal-email-label">Message Preview:</div>' +
+                        '<div class="modal-email-body">Weekly Feedback Summary - Jan 28\n\nTotal: 28 items | Critical: 7 | Sentiment: -0.42\n\nTop Issues:\n1. D1 Database Bindings (8) +120%\n2. Deployment Timeouts (6) +50%\n3. Documentation Gaps (5) +80%\n\nChurn Risk: 6 users mentioned competitors\n- Vercel (3): easier deployment\n- AWS (2): pricing clarity\n- Netlify (1): simpler UX\n\nAction needed: Update D1 docs, investigate EU timeouts</div>' +
+                    '</div>',
+                    action: 'Post to Slack'
+                },
+                jira: {
+                    title: 'Create Jira Ticket',
+                    body: '<div class="modal-email-field">' +
+                        '<div class="modal-email-label">Project:</div>' +
+                        '<div class="modal-email-value">WORKERS</div>' +
+                    '</div>' +
+                    '<div class="modal-email-field">' +
+                        '<div class="modal-email-label">Type:</div>' +
+                        '<div class="modal-email-value">Bug (Priority: Critical)</div>' +
+                    '</div>' +
+                    '<div class="modal-email-field">' +
+                        '<div class="modal-email-label">Summary:</div>' +
+                        '<div class="modal-email-value">[User Feedback] D1 Binding Configuration Issues - 8 Reports</div>' +
+                    '</div>' +
+                    '<div class="modal-email-field">' +
+                        '<div class="modal-email-label">Description:</div>' +
+                        '<div class="modal-email-body">Summary:\nUsers experiencing confusion with D1 database bindings configuration.\n\nImpact:\n- 8 reports this week (+120% from last week)\n- 3 enterprise customers affected\n- 2 users evaluating AWS alternatives\n\nRoot Cause Analysis:\n- wrangler.toml configuration unclear\n- Error message "Binding not found" unhelpful\n- Dashboard/CLI configuration mismatch\n\nSuggested Fix:\n- Improve error messages with actionable guidance\n- Add binding validation in wrangler CLI</div>' +
+                    '</div>',
+                    action: 'Create Ticket'
+                }
+            };
+
+            var modal = modals[type];
+            title.textContent = modal.title;
+            body.innerHTML = modal.body;
+            actionBtn.textContent = modal.action;
+            actionBtn.onclick = function() {
+                alert(modal.action + ' - Action completed!');
+                closeModal();
+            };
+
+            overlay.classList.add('active');
+        }
+
+        function closeModal(event) {
+            if (event && event.target !== document.getElementById('modal-overlay')) return;
+            document.getElementById('modal-overlay').classList.remove('active');
+        }
+
+        function handleAssign() {
+            var team = document.getElementById('assign-team').value;
+            if (!team) {
+                alert('Please select a team');
+                return;
+            }
+            alert('Feedback assigned to ' + team + ' team!');
+        }
+
+        function capitalize(str) {
+            return str ? str.charAt(0).toUpperCase() + str.slice(1) : '';
+        }
+
+        function escapeHtml(str) {
+            var div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        function formatTime(dateStr) {
+            if (!dateStr) return '';
+            var date = new Date(dateStr);
+            var now = new Date();
+            var diff = Math.floor((now - date) / 3600000);
+            if (diff < 24) return diff + 'h ago';
+            return Math.floor(diff / 24) + 'd ago';
+        }
+    </script>
+</body>
+</html>
